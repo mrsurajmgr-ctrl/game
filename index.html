@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Football Game HD</title>
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #1a1a1a;
+}
+canvas {
+    display: block;
+    margin: auto;
+    background: #2e8b57;
+}
+#score {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: white;
+    font-size: 28px;
+    font-family: Arial;
+}
+</style>
+</head>
+<body>
+
+<div id="score">0 : 0</div>
+<canvas id="game" width="900" height="550"></canvas>
+
+<script>
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+
+let player = {x:120,y:275,r:15,speed:4};
+let enemy = {x:780,y:275,r:15,speed:2};
+let ball = {x:450,y:275,r:10,vx:0,vy:0};
+
+let score1=0, score2=0;
+
+let goalTop=200, goalBottom=350;
+
+let keys={};
+document.addEventListener("keydown",e=>keys[e.key]=true);
+document.addEventListener("keyup",e=>keys[e.key]=false);
+
+function resetBall(){
+    ball.x=450; ball.y=275; ball.vx=0; ball.vy=0;
+}
+
+// 🎨 Grass pattern
+function drawGrass(){
+    for(let y=0;y<c.height;y+=20){
+        ctx.fillStyle = y%40===0 ? "#2e8b57" : "#3cb371";
+        ctx.fillRect(0,y,c.width,20);
+    }
+}
+
+// ⚽ Field lines
+function drawLines(){
+    ctx.strokeStyle="white";
+    ctx.lineWidth=2;
+
+    // border
+    ctx.strokeRect(0,0,c.width,c.height);
+
+    // center line
+    ctx.beginPath();
+    ctx.moveTo(c.width/2,0);
+    ctx.lineTo(c.width/2,c.height);
+    ctx.stroke();
+
+    // center circle
+    ctx.beginPath();
+    ctx.arc(c.width/2,c.height/2,70,0,Math.PI*2);
+    ctx.stroke();
+
+    // penalty boxes
+    ctx.strokeRect(0,175,120,200);
+    ctx.strokeRect(780,175,120,200);
+}
+
+// 🥅 goals
+function drawGoals(){
+    ctx.fillStyle="#ccc";
+    ctx.fillRect(0,goalTop,15,goalBottom-goalTop);
+    ctx.fillRect(885,goalTop,15,goalBottom-goalTop);
+
+    // net effect
+    ctx.strokeStyle="rgba(255,255,255,0.3)";
+    for(let y=goalTop;y<goalBottom;y+=10){
+        ctx.beginPath();
+        ctx.moveTo(15,y);
+        ctx.lineTo(0,y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(885,y);
+        ctx.lineTo(900,y);
+        ctx.stroke();
+    }
+}
+
+// 🧍 player with shadow
+function drawPlayer(p,color){
+    // shadow
+    ctx.fillStyle="rgba(0,0,0,0.3)";
+    ctx.beginPath();
+    ctx.ellipse(p.x,p.y+10,p.r,p.r/2,0,0,Math.PI*2);
+    ctx.fill();
+
+    // body
+    let grad=ctx.createRadialGradient(p.x,p.y,5,p.x,p.y,p.r);
+    grad.addColorStop(0,color);
+    grad.addColorStop(1,"black");
+
+    ctx.fillStyle=grad;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+}
+
+// ⚽ ball with pattern
+function drawBall(){
+    ctx.fillStyle="white";
+    ctx.beginPath();
+    ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle="black";
+    ctx.beginPath();
+    ctx.arc(ball.x,ball.y,3,0,Math.PI*2);
+    ctx.fill();
+}
+
+function movePlayer(){
+    if(keys["ArrowUp"]) player.y-=player.speed;
+    if(keys["ArrowDown"]) player.y+=player.speed;
+    if(keys["ArrowLeft"]) player.x-=player.speed;
+    if(keys["ArrowRight"]) player.x+=player.speed;
+
+    if(keys[" "]){
+        let dx=ball.x-player.x;
+        let dy=ball.y-player.y;
+        let d=Math.sqrt(dx*dx+dy*dy);
+        if(d<30){
+            ball.vx=dx*0.5;
+            ball.vy=dy*0.5;
+        }
+    }
+}
+
+function moveEnemy(){
+    if(ball.y<enemy.y) enemy.y-=enemy.speed;
+    if(ball.y>enemy.y) enemy.y+=enemy.speed;
+}
+
+function moveBall(){
+    ball.x+=ball.vx;
+    ball.y+=ball.vy;
+
+    ball.vx*=0.98;
+    ball.vy*=0.98;
+
+    if(ball.y<0||ball.y>c.height) ball.vy*=-1;
+
+    if(ball.x<15 && ball.y>goalTop && ball.y<goalBottom){
+        score2++; resetBall();
+    }
+    if(ball.x>885 && ball.y>goalTop && ball.y<goalBottom){
+        score1++; resetBall();
+    }
+}
+
+function collide(p){
+    let dx=ball.x-p.x;
+    let dy=ball.y-p.y;
+    let d=Math.sqrt(dx*dx+dy*dy);
+
+    if(d<p.r+ball.r){
+        ball.vx=dx*0.3;
+        ball.vy=dy*0.3;
+    }
+}
+
+function updateScore(){
+    document.getElementById("score").innerText=score1+" : "+score2;
+}
+
+function game(){
+    drawGrass();
+    drawLines();
+    drawGoals();
+
+    movePlayer();
+    moveEnemy();
+    moveBall();
+
+    collide(player);
+    collide(enemy);
+
+    drawPlayer(player,"blue");
+    drawPlayer(enemy,"red");
+    drawBall();
+
+    updateScore();
+
+    requestAnimationFrame(game);
+}
+
+game();
+</script>
+
+</body>
+</html>
